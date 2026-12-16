@@ -9,7 +9,25 @@ Source Blender file and export notes for the Mixamo-compatible caveman character
 | Source | `assets/characters/character_v2/character_v2.blend` |
 | Runtime GLB | `public/models/character_v2.glb` |
 
-Do not overwrite `public/models/caveman.glb`. Game wiring of this asset is out of scope for the asset pass.
+Do not overwrite `public/models/caveman.glb`; it stays on disk as the original source of the Mixamo clips.
+
+## Animations
+
+Both clips are baked into `character_v2.glb` (copied from `caveman.glb` in Blender, so the names are unchanged):
+
+| Clip name | Use | Length |
+|-----------|-----|--------|
+| `mixamo.com.007` | Idle | ~11.4 s (273 frames) |
+| `mixamo.com.002` | Run | ~0.7 s (17 frames) |
+
+- Stored as actions on `Walk` (fake user on, slot `OBWalk`); the blend is saved with no active action, in rest pose
+- Bone `location` keys are in metres (scaled 0.01 from the cm-scale caveman rig); bones use quaternion rotation
+- To preview in Blender: `ad = Walk.animation_data; ad.action = a; ad.action_slot = a.slots[0]`
+
+## Game wiring
+
+- Default player: `CHARACTER_URL = '/models/character_v2.glb'` in `src/App.tsx`, playing the clips above by name from this GLB's own `animations`
+- Key `E` toggles `Club.visible` (starts visible); `ClubSocket` stays parented to the hand, only the mesh hides
 
 ## Bone contract
 
@@ -39,7 +57,7 @@ Walk
 
 - Metric, unit scale `1.0` (1 Blender unit = 1 m)
 - Object scales are `(1, 1, 1)`
-- Character stands ~1.8 m tall (feet near Z=0)
+- Character stands ~1.87 m tall to the top of the hair (feet at Z=0)
 
 ## Materials
 
@@ -66,7 +84,7 @@ bpy.ops.export_scene.gltf(
     filepath="/absolute/path/to/rpg/public/models/character_v2.glb",
     export_format="GLB",
     use_selection=True,
-    export_animations=False,
+    export_animations=True,
     export_skins=True,
     export_apply=False,          # keep armature as skin, do not bake
     export_yup=True,
@@ -85,5 +103,6 @@ bpy.ops.export_scene.gltf(
 Notes:
 
 - `export_apply=False` is required so the Armature modifier exports as a glTF skin
-- Animations are omitted for this asset (`export_animations=False`); clips can be added later
+- `export_animations=True` exports every action on `Walk`; keep only `mixamo.com.007` and `mixamo.com.002` in the blend
+- Verify after export: 1 skin, both clip names in `animations`, and `Club ← ClubSocket ← mixamorig:RightHand`
 - Influences are capped at 4 joints per vertex (Blender may warn and normalize)
