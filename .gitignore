@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local agent specs / plans (not versioned)
+docs/superpowers/
+tasks/
