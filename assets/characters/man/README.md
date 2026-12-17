@@ -24,8 +24,8 @@ Prior characters stay on disk: `public/models/character_v2.glb`, `public/models/
 - Armature object: `Walk`
 - Bone names: Mixamo `mixamorig:*` (unchanged)
 - Stock Mixamo rest pose (T/A-pose)
-- Single `Body` mesh made of **separate capsule islands** (no remesh bridges across arm/torso gaps)
-- **Hard exclusive weights**: each mesh island → exactly one Mixamo bone (prevents soft-skin webbing)
+- Single connected `Body` mesh (smooth mesh capsules → boolean union → remesh/smooth)
+- Auto weights with limb-family cleanup (no L/R or arm/leg cross-bleed; ≤4 influences)
 - No `Club` / `ClubSocket`
 
 ## Materials

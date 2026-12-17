@@ -28,7 +28,7 @@ const CAMERA_ZOOM_MAX = 9
 const CAMERA_ZOOM_SPEED = 0.0012
 const CAMERA_DISTANCE_DEFAULT = 4
 
-const CHARACTER_URL = '/models/man.glb'
+const CHARACTER_URL = '/models/man.glb?v=smooth1'
 const TERRAIN_URL = '/models/red_rock_terrain.glb'
 
 type LoadedModel = {
