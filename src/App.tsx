@@ -28,7 +28,7 @@ const CAMERA_ZOOM_MAX = 9
 const CAMERA_ZOOM_SPEED = 0.0012
 const CAMERA_DISTANCE_DEFAULT = 4
 
-const CHARACTER_URL = '/models/caveman.glb'
+const CHARACTER_URL = '/models/character_v2.glb'
 const TERRAIN_URL = '/models/red_rock_terrain.glb'
 
 type LoadedModel = {
@@ -298,20 +298,24 @@ const CharacterPlayer = ({
   playerPos,
   terrainRef,
   keys,
+  clubVisible,
 }: {
   gltf: GLTF
   playerPos: RefObject<THREE.Vector3>
   terrainRef: RefObject<THREE.Object3D | null>
   keys: RefObject<MoveKeys>
+  clubVisible: RefObject<boolean>
 }) => {
   const camera = useThree((state) => state.camera)
   const group = useRef<THREE.Group>(null)
+  const clubRef = useRef<THREE.Object3D | null>(null)
   const { scene, animations } = gltf
   const model = useMemo(() => {
     const cloned = cloneSkeleton(scene)
     cloned.traverse((obj) => {
       obj.raycast = ignoreRaycast
     })
+    clubRef.current = cloned.getObjectByName('Club') ?? null
     return cloned
   }, [scene])
   const { actions } = useAnimations(animations, model)
@@ -322,6 +326,9 @@ const CharacterPlayer = ({
   useFrame((_, delta) => {
     const mesh = group.current
     if (!mesh) return
+
+    const club = clubRef.current
+    if (club) club.visible = clubVisible.current
 
     const idle = actions[IDLE_CLIP]
     const run = actions[RUN_CLIP]
@@ -390,8 +397,12 @@ const App = () => {
   const moveKeys = useRef<MoveKeys>(clearedMoveKeys())
   const cameraKeys = useRef<CameraKeys>(clearedCameraKeys())
   const onWheel = useRef<(deltaY: number) => void>(() => { })
+  const clubVisible = useRef(true)
 
   const setKey = (code: string, pressed: boolean) => {
+    if (code === 'KeyE' && pressed) {
+      clubVisible.current = !clubVisible.current
+    }
     const move = moveKeys.current
     const camera = cameraKeys.current
     if (code === 'ArrowUp') move.up = pressed
@@ -410,6 +421,7 @@ const App = () => {
       tabIndex={0}
       onKeyDown={(event) => {
         if (event.code.startsWith('Arrow')) event.preventDefault()
+        if (event.code === 'KeyE' && event.repeat) return
         setKey(event.code, true)
       }}
       onKeyUp={(event) => setKey(event.code, false)}
@@ -434,6 +446,7 @@ const App = () => {
                 playerPos={playerPos}
                 terrainRef={terrainRef}
                 keys={moveKeys}
+                clubVisible={clubVisible}
               />
             )}
           </ModelGate>
