@@ -22,3 +22,14 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local agent specs / plans (not versioned)
+docs/superpowers/
+tasks/
+
+# Installed agent skills (local tooling)
+.agents/
+skills-lock.json
+
+# Blender autosave
+*.blend1

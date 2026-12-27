@@ -14,7 +14,7 @@ import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js'
 import * as THREE from 'three'
 import { sampleGround, type Surface } from './terrain'
 
-const SPEED = 5
+const SPEED = 2.5
 const FACE_TURN_SPEED = 10
 const CAMERA_LOOK_Y = 1.2
 const CAMERA_YAW_SPEED = 1.8
@@ -28,7 +28,7 @@ const CAMERA_ZOOM_MAX = 9
 const CAMERA_ZOOM_SPEED = 0.0012
 const CAMERA_DISTANCE_DEFAULT = 4
 
-const CHARACTER_URL = '/models/caveman.glb'
+const CHARACTER_URL = '/models/caveman_gray_from_2d.glb'
 const TERRAIN_URL = '/models/red_rock_terrain.glb'
 
 type LoadedModel = {
@@ -75,8 +75,7 @@ loadModel(CHARACTER_URL)
 loadModel(TERRAIN_URL)
 const CHARACTER_SCALE = 1
 const CHARACTER_YAW_OFFSET = 0
-const IDLE_CLIP = 'mixamo.com.007'
-const RUN_CLIP = 'mixamo.com.002'
+const WALK_CLIP = 'AN_Caveman_Walk'
 const FOOTSTEP_PHASES = [0.2, 0.65] as const
 
 const createInitialOrbit = () =>
@@ -181,20 +180,36 @@ const stepPlayer = (
   return { isMoving, surface: ground.surface }
 }
 
+const restoreRestPose = (root: THREE.Object3D) => {
+  root.traverse((obj) => {
+    const mesh = obj as THREE.SkinnedMesh
+    if (mesh.isSkinnedMesh) mesh.skeleton.pose()
+  })
+}
+
 const syncLocomotion = (
   isMoving: boolean,
   wasMoving: RefObject<boolean>,
-  idle: THREE.AnimationAction | null | undefined,
-  run: THREE.AnimationAction | null | undefined,
+  walk: THREE.AnimationAction | null | undefined,
+  model: THREE.Object3D,
 ) => {
-  if (!idle || !run) return
-  if (isMoving === wasMoving.current) return
-  wasMoving.current = isMoving
+  if (!walk) return
 
-  const next = isMoving ? run : idle
-  const prev = isMoving ? idle : run
-  prev.fadeOut(0.2)
-  next.reset().fadeIn(0.2).play()
+  if (isMoving) {
+    if (!wasMoving.current) {
+      walk.reset().fadeIn(0.2).play()
+    }
+  } else {
+    if (wasMoving.current) {
+      walk.fadeOut(0.2)
+    }
+    if (!walk.isRunning() || walk.getEffectiveWeight() <= 0.001) {
+      if (walk.isRunning()) walk.stop()
+      restoreRestPose(model)
+    }
+  }
+
+  wasMoving.current = isMoving
 }
 
 
@@ -298,33 +313,38 @@ const CharacterPlayer = ({
   playerPos,
   terrainRef,
   keys,
+  clubVisible,
 }: {
   gltf: GLTF
   playerPos: RefObject<THREE.Vector3>
   terrainRef: RefObject<THREE.Object3D | null>
   keys: RefObject<MoveKeys>
+  clubVisible: RefObject<boolean>
 }) => {
   const camera = useThree((state) => state.camera)
   const group = useRef<THREE.Group>(null)
+  const clubRef = useRef<THREE.Object3D | null>(null)
   const { scene, animations } = gltf
   const model = useMemo(() => {
     const cloned = cloneSkeleton(scene)
     cloned.traverse((obj) => {
       obj.raycast = ignoreRaycast
     })
+    clubRef.current = cloned.getObjectByName('Club') ?? null
     return cloned
   }, [scene])
   const { actions } = useAnimations(animations, model)
   const wasMoving = useRef(false)
-  const startedIdle = useRef(false)
   const lastFootstepPhase = useRef(-1)
 
   useFrame((_, delta) => {
     const mesh = group.current
     if (!mesh) return
 
-    const idle = actions[IDLE_CLIP]
-    const run = actions[RUN_CLIP]
+    const club = clubRef.current
+    if (club) club.visible = clubVisible.current
+
+    const walk = actions[WALK_CLIP]
     cameraPlanarBasis(camera)
     const { up, down, left, right } = keys.current
     const throttle = (up ? 1 : 0) - (down ? 1 : 0)
@@ -338,14 +358,10 @@ const CharacterPlayer = ({
       CHARACTER_YAW_OFFSET,
     )
 
-    if (idle && !startedIdle.current) {
-      idle.reset().play()
-      startedIdle.current = true
-    }
-    syncLocomotion(isMoving, wasMoving, idle, run)
+    syncLocomotion(isMoving, wasMoving, walk, model)
 
-    if (isMoving && run) {
-      playFootstepsForPhase(run, lastFootstepPhase, surface)
+    if (isMoving && walk) {
+      playFootstepsForPhase(walk, lastFootstepPhase, surface)
     } else {
       lastFootstepPhase.current = -1
     }
@@ -390,8 +406,12 @@ const App = () => {
   const moveKeys = useRef<MoveKeys>(clearedMoveKeys())
   const cameraKeys = useRef<CameraKeys>(clearedCameraKeys())
   const onWheel = useRef<(deltaY: number) => void>(() => { })
+  const clubVisible = useRef(true)
 
   const setKey = (code: string, pressed: boolean) => {
+    if (code === 'KeyE' && pressed) {
+      clubVisible.current = !clubVisible.current
+    }
     const move = moveKeys.current
     const camera = cameraKeys.current
     if (code === 'ArrowUp') move.up = pressed
@@ -410,6 +430,7 @@ const App = () => {
       tabIndex={0}
       onKeyDown={(event) => {
         if (event.code.startsWith('Arrow')) event.preventDefault()
+        if (event.code === 'KeyE' && event.repeat) return
         setKey(event.code, true)
       }}
       onKeyUp={(event) => setKey(event.code, false)}
@@ -434,6 +455,7 @@ const App = () => {
                 playerPos={playerPos}
                 terrainRef={terrainRef}
                 keys={moveKeys}
+                clubVisible={clubVisible}
               />
             )}
           </ModelGate>
