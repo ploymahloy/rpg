@@ -10,7 +10,7 @@ Bathroom-sign pictogram character: capsule volumes, Mixamo-rigged.
 | Runtime GLB | `public/models/man.glb` |
 | Reference | `assets/characters/man/reference_men_sign.png` |
 
-Prior characters stay on disk: `public/models/character_v2.glb`, `public/models/caveman.glb`.
+This character is no longer the default player. `src/App.tsx` now loads `/models/caveman_gray_from_2d.glb`. `public/models/man.glb` stays on disk, along with `public/models/character_v2.glb` and `public/models/caveman.glb`.
 
 ## Animations
 
